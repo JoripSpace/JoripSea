@@ -87,28 +87,55 @@ void main(){vec3 d=vec3(v/uLens,-1.);d.yz=mat2(uLook.z,-uLook.w,uLook.w,uLook.z)
  vec3 c=sky(d);if(d.y>.0){vec2 p=d.xz/(d.y+.16);float n=texture(uNoise,p*vec2(.10,.15)+vec2(uTime*.0012,.1)).r*.62+texture(uNoise,p*vec2(.31,.42)+vec2(uTime*.002,0.)).r*.38;
   float cl=smoothstep(.44,.66,n)*smoothstep(.02,.2,d.y);vec3 lit=mix(vec3(.93,.95,.95),vec3(1.,.90,.74),pow(max(dot(d,SUN),0.),4.));c=mix(c,lit,cl*.82);}
  o=vec4(c,1.);}`
-// 사람과 그림자: 한 사람에 사각형 두 장
+// 사람: folk.js 가 빚은 몸을 관절마다 굽혀 걷게 한다. uShade 가 1이면 같은 몸을 바닥에 눕혀 그림자로 쓴다.
 export const FOLK_V=HEAD+`
-uniform float uNear;out vec2 v;flat out vec4 vI;out vec3 vP;out float vA;
-float h(float n){return fract(sin(n*91.7)*4713.3);}
-void main(){float i=float(gl_InstanceID/2);int sh=gl_InstanceID%2;float r=h(i+1.),speed=.75+.35*h(i+9.),span=84.,d=mod(i*span/18.+r*3.+uTime*speed*.55,span);
- float z=uCam.z-uNear-d,w=half_(z),x=(h(i+4.)*2.-1.)*max(w-2.1,0.)*.72+.16*sin(uTime*.3+i),tall=(h(i+2.)>.78?1.12:1.62+.18*h(i+3.));
- vec2 c=vec2(gl_VertexID%2,gl_VertexID/2);v=vec2(c.x*2.-1.,c.y);vI=vec4(i,r,uTime*speed*4.6+i*2.,float(sh));
- float bob=.03*abs(sin(vI.z));vec3 p=vec3(x+v.x*tall*.36,-DEEP+.14+c.y*tall+bob,z);if(sh==1)p=vec3(x+v.x*tall*.36-c.y*.12,-DEEP+.16,z+c.y*tall*2.7);
- vA=smoothstep(0.,7.,d)*smoothstep(span,span-14.,d)*smoothstep(1.6,3.2,w);vP=p;gl_Position=lens(p);}`
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aT;
+layout(location=3) in vec4 iA;layout(location=4) in vec4 iB;layout(location=5) in vec4 iC;layout(location=6) in vec4 iCoat;layout(location=7) in vec4 iPants;layout(location=8) in vec3 iHair;layout(location=9) in vec3 iBag;layout(location=10) in vec3 iHat;
+uniform float uNear,uSpan,uShade;out vec3 vP,vN,vL;out float vA;flat out vec3 vC;flat out vec3 vM;
+void swing(inout vec3 p,inout vec3 n,float y,float a){float c=cos(a),s=sin(a);p.y-=y;p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);p.y+=y;n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);}
+void lift(inout vec3 p,inout vec3 n,vec2 o,float a){float c=cos(a),s=sin(a);p.xy-=o;p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);p.xy+=o;n.xy=vec2(n.x*c-n.y*s,n.x*s+n.y*c);}
+void turn(inout vec3 p,inout vec3 n,float a){float c=cos(a),s=sin(a);p.xz=vec2(p.x*c-p.z*s,p.x*s+p.z*c);n.xz=vec2(n.x*c-n.z*s,n.x*s+n.z*c);}
+void main(){
+ float kind=aT.z,mat=aT.y,j=aT.x;vA=0.;vP=vN=vL=vec3(0.);vC=vec3(0.);vM=vec3(0.);gl_Position=vec4(2.,2.,2.,1.);
+ if(kind>9.&&kind<19.&&kind!=iC.x)return;if(kind>19.&&kind<29.&&kind!=iC.y)return;if(kind==30.&&iPants.w<.5)return;
+ float tall=iB.x,go=iA.w*uTime,ph=go*4.2/tall+iB.y,s=sin(ph),far=mod(uCam.z-uNear-iA.z+go,uSpan),z=uCam.z-uNear-far,w=half_(z);
+ vec3 p=aP,n=aN;vL=p;float A=.42,bulk=iB.z;
+ if(j<.5){if(kind<9.){p.xz*=bulk;n.xz/=bulk;}else if(kind==22.)p.x+=(bulk-1.)*.22;else p.z+=(bulk-1.)*.12;
+  if(kind==1.){p.y=mix(1.04,iB.w,aT.w)+(aP.y<.7019&&aP.y>.7001?.0:0.);p.z*=1.+abs(s)*aT.w*max(.8-iB.w,0.)*1.9;p.x+=.012*sin(ph*2.+p.y*9.)*aT.w;p.xz*=1.+(.8-iB.w)*.35*aT.w;vL.y=p.y;}}
+ if(j>.5&&j<2.5){float d=j<1.5?1.:-1.,a=A*s*d,k=.10+.95*pow(max(cos(ph)*d,0.),1.5);
+  swing(p,n,.085,-(a-k)*.6*smoothstep(.12,.06,aP.y));swing(p,n,.49,-k*smoothstep(.57,.41,aP.y));swing(p,n,.93,a*smoothstep(1.,.84,aP.y));}
+ if(j>2.5&&j<4.5){float d=j<3.5?1.:-1.,side=-d;p.x+=side*(bulk-1.)*.2;float held=iC.z==side?1.:0.,a=-.52*s*d*(1.-.85*held)*(iC.y==22.&&side>0.?.35:1.);
+  swing(p,n,1.11,(.22+.22*max(-s*d,0.))*(1.-held)*smoothstep(1.17,1.04,aP.y));lift(p,n,vec2(side*.2,1.38),side*(held>.5?(iC.w>.5?1.2:.27):.09));swing(p,n,1.38,a*smoothstep(1.42,1.3,aP.y));}
+ float look=sin(uTime*.31+iB.y*3.);look=look*look*look*.95;
+ if(j>4.5){swing(p,n,1.5,.05-.10*abs(look));p.x*=1.06;p.z*=1.06;turn(p,n,look*smoothstep(1.40,1.52,aP.y));}
+ if(iC.w>.5){float u=smoothstep(1.4,1.5,p.y);if(j>4.5){p.y=1.44+(p.y-1.44)*1.34;p.xz*=mix(1.,1.34,u);}}
+ if(j<.5||j>2.5)turn(p,n,(j>4.5?.03:-.09)*s*smoothstep(.9,1.35,p.y));
+ swing(p,n,.93,.035*step(.5,abs(j-1.5)-.5+step(2.5,j)));
+ p.y-=.92*(1.-cos(A*s))*.92;p*=tall;
+ float x=iA.x*max(w-1.9,0.)*.74+iA.y+.12*sin(uTime*.23+iB.y),ground=-DEEP+.125;
+ vA=smoothstep(0.,1.,far)*smoothstep(uSpan,uSpan-10.,far)*smoothstep(1.4,2.6,w);
+ if(uShade>.5){vA*=.5*(1.-.42*p.y);p=vec3(x+p.x-p.y*.09,ground+.012,z+p.z+p.y*2.3);}else p=vec3(x+p.x,ground+p.y,z+p.z);
+ vP=p;vN=n;vC=mat<.5?iCoat.rgb:mat<1.5?iPants.rgb:mat<2.5?vec3(.16,.13,.12)+iBag*.25:mat<3.5?vec3(.80,.52,.38):mat<4.5?iHair:mat<5.5?iBag:iHat;vM=vec3(mat,iCoat.w,j);if(vA>.004)gl_Position=lens(p);}`
 export const FOLK_F=HEAD+SKY+`
-in vec2 v;flat in vec4 vI;in vec3 vP;in float vA;out vec4 o;
-float seg(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;return length(p-a-d*sat(dot(p-a,d)/dot(d,d)))-r;}
-void main(){vec2 p=vec2(v.x*.36,v.y);float s=sin(vI.z)*.085;
- float head=length((p-vec2(0.,.905))*vec2(1.12,1.))-.075,body=seg(p,vec2(0.,.74),vec2(0.,.48),.105+.05*(.78-p.y)),
- legs=min(seg(p,vec2(-.05,.42),vec2(-.055,.05+max(s,0.)),.045),seg(p,vec2(.05,.42),vec2(.055,.05+max(-s,0.)),.045)),
- arm=min(seg(p,vec2(-.115,.74),vec2(-.165-s*.2,.45),.034),seg(p,vec2(.115,.74),vec2(.165-s*.2,.45),.034));
- float e=fwidth(p.y)*1.1,all=min(min(head,body),min(legs,arm)),A=smoothstep(e,-e,all)*vA;if(A<.01)discard;
- if(vI.w>.5){o=vec4(.13,.17,.20,A*.42*(1.-v.y*.75));return;}
- float k=fract(vI.y*7.3);vec3 coat=k<.18?vec3(.98,.74,.12):k<.34?vec3(.88,.24,.16):k<.52?vec3(.96,.94,.88):k<.68?vec3(.10,.24,.42):k<.84?vec3(.93,.52,.34):vec3(.16,.50,.46);
- vec3 c=legs<min(body,arm)?vec3(.13,.16,.23):coat;if(head<min(body,.0)||p.y>.83)c=vec3(.14,.10,.09);
- c*=.74+.3*smoothstep(.2,.9,p.y);c+=vec3(1.,.78,.45)*smoothstep(-.035,.0,all)*.55;
- o=vec4(veil(c,vP),A);}`
+in vec3 vP,vN,vL;in float vA;flat in vec3 vC;flat in vec3 vM;uniform float uShade;out vec4 o;
+void main(){
+ if(uShade>.5){o=vec4(.10,.15,.19,vA);return;}
+ vec3 N=normalize(vN),V=normalize(vP-uCam),c=vC;float mat=vM.x,cloth=vM.y,arm=step(2.5,vM.z)*step(vM.z,4.5),dist=length(vP-uCam),fine=smoothstep(26.,9.,dist);
+ if(mat<.5){
+  if(cloth>.5&&cloth<1.5){float q=fract(vL.y*11.5);N=normalize(N+vec3(0.,(q-.5)*1.1*fine,0.));c*=1.-.34*fine*smoothstep(.10,.0,min(q,1.-q));}
+  else if(cloth>1.5&&cloth<2.5){float q=fract(vL.y*8.5);c=mix(c,c*vec3(.42,.52,.66),smoothstep(.56,.62,q)*smoothstep(1.,.94,q)*step(vL.y,1.36));c*=1.-.10*fine*step(.5,fract(vL.y*85.));}
+  else if(cloth>2.5){float a=smoothstep(.40,.5,abs(fract(vL.y*7.)-.5)),b=smoothstep(.40,.5,abs(fract(vL.x*8.+.25)-.5));c=mix(c,c*.42,(a+b)*.5);c=mix(c,vec3(.9,.8,.62),smoothstep(.46,.5,abs(fract(vL.y*7.+.5)-.5))*.35*fine);}
+  else if(arm<.5){c*=1.-.35*fine*smoothstep(.007,.002,abs(vL.x))*step(0.,vL.z)*step(vL.y,1.40);c*=1.-.3*fine*smoothstep(.012,.004,abs(vL.y-1.05))*step(0.,vL.z)*step(abs(vL.x),.085);}
+  if(arm>.5)c*=1.-.35*smoothstep(.905,.895,vL.y);else c*=1.-.25*smoothstep(1.405,1.43,vL.y);
+ }else if(mat<1.5){c*=1.-.3*fine*smoothstep(.010,.002,abs(vL.z))-.25*smoothstep(.105,.095,vL.y);c*=.62+.38*smoothstep(.86,.55,vL.y);}
+ else if(mat<2.5)c=mix(c,vec3(.86,.83,.77),smoothstep(.024,.018,vL.y));
+ else if(mat>3.5&&mat<4.5){float q=atan(vL.x,vL.z)*26.+vL.y*6.;c*=1.+.22*sin(q)*fine;c+=vec3(.16,.17,.18)*smoothstep(.035,.0,abs(vL.y-1.675+.02*sin(q*.5)))*max(N.y+.2,0.);}
+ else if(mat>4.5&&mat<5.5)c*=1.-.35*fine*smoothstep(.008,.002,abs(vL.y-1.27));
+ else if(mat>5.5)c*=1.-.22*fine*smoothstep(.3,.5,abs(fract(atan(vL.x,vL.z)*7.)-.5));
+ vec3 amb=mix(vec3(.66,.52,.38),vec3(.72,.92,1.02),N.y*.5+.5)+vec3(.0,.20,.20)*N.x*N.x*.8;float sun=max(dot(N,SUN),0.),rim=pow(1.-abs(dot(N,V)),2.6);
+ c=c*(amb*1.02+vec3(1.,.80,.52)*sun*1.1)+vec3(1.,.74,.40)*rim*(.30+.45*max(-N.z+.55,0.));
+ c*=.74+.26*smoothstep(-DEEP,-DEEP+1.1,vP.y);c=pow(max(c,0.),vec3(.80));
+ o=vec4(veil(c,vP),vA);}`
 // 벽 위에서 튀는 물방울
 export const DROP_V=HEAD+`
 uniform float uPix,uStir;out float vA;out vec3 vP;

@@ -20,7 +20,7 @@ test('체험판: 신청 접수, 읽기 전용 관리자, 자정 삭제', async (
     assert.equal((sqlite.prepare('SELECT role FROM admin_accounts').get() as { role: string }).role, 'viewer')
     assert.equal((await call('/api/admin/modules')).status, 404)
     assert.equal((await call('/api/admin/posts', { title: 'x' })).status, 404)
-    for (const path of ['/', ...Object.keys(ASSETS)]) assert.equal((await call(path)).status, 200, path)
+    for (const path of ['/', '/about','/worship','/sermons','/school','/welcome','/groups','/news','/bulletins','/gallery','/giving','/sermons/sermons-1','/news/news-1','/bulletins/bulletins-1','/gallery/gallery-1', ...Object.keys(ASSETS)]) assert.equal((await call(path)).status, 200, path)
 
     const { data } = await (await call('/api/cms/v1/forms/consultation')).json()
     assert.ok(data.fields.every((field: { type: string }) => field.type === 'select'))
@@ -29,7 +29,7 @@ test('체험판: 신청 접수, 읽기 전용 관리자, 자정 삭제', async (
     const { id } = await sent.json()
     assert.equal((await call('/admin/forms/consultation/submissions')).status, 200)
     assert.equal((await call('/admin/forms/submissions/' + id)).status, 200)
-    for (const key of ["info","worship","steps","sermons","groups","stories","news"]) {
+    for (const key of ["info","worship","steps","sermons","groups","stories","news","greeting","history","people","places","order","faq","school","serve","bulletins","giving","gallery"]) {
       assert.equal((await call('/api/cms/v1/boards/' + key + '/posts')).status, 200, key)
       assert.equal((await call('/admin/boards/' + key)).status, 200, key)
     }

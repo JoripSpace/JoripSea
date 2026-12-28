@@ -1,0 +1,44 @@
+<section class="walk" id="walk">
+ <div class="stage" id="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="title" id="title">
+   <h1><span>막막한 날에도</span> <span>길은 열립니다</span></h1>
+   <div class="go"><a href="#worship">예배 시간 보기</a><a href="#apply">방문 신청하기</a></div>
+  </div>
+  <button type="button" class="hint" id="part"><span id="hint">물을 양쪽으로 밀어 보세요</span></button>
+  <h2 class="hide">예배 시간</h2>
+  <ul class="signs"><!--signs--></ul>
+ </div>
+ <i id="worship"></i>
+</section>
+<main>
+<section data-if="sermon" class="word">
+ <h2>지난 주일 말씀</h2>
+ <!--sermon-->
+</section>
+<section data-if="latest" class="week wave">
+ <div>
+  <h2>교회 소식</h2>
+  <ul class="rows"><!--latest--></ul>
+  <a class="more" href="/news">소식 모두 보기</a>
+ </div>
+ <div class="paper">
+  <h2>주보</h2>
+  <!--paper-->
+ </div>
+</section>
+<section class="doors">
+ <h2>교회를 둘러보세요</h2>
+ <a href="/about"><img src="/beach.webp" alt="광안리 바닷가에 앉아 쉬는 사람들" width="1200" height="788" loading="lazy"><b>교회 소개</b><span>인사말과 걸어온 길, 섬기는 사람들</span></a>
+ <a href="/worship"><img src="/piano.webp" alt="예배 시간에 건반을 연주하는 손" width="1200" height="800" loading="lazy"><b>예배와 오시는 길</b><span>예배 순서와 약도, 주차 안내</span></a>
+ <a data-if="groups" href="/groups"><img src="/guitar.webp" alt="기타를 연습하는 찬양팀원" width="1200" height="801" loading="lazy"><b>소모임과 봉사</b><span>요일로 찾는 모임, 동네를 돕는 일</span></a>
+ <a data-if="school" class="plain" href="/school"><b>교회학교</b><span>아기부터 청년까지, 나이에 맞는 예배</span></a>
+ <a class="plain" href="/welcome"><b>새가족 안내</b><span>네 번의 일요일과 자주 묻는 질문</span></a>
+ <a data-if="giving" class="plain" href="/giving"><b>헌금 안내</b><span>보내는 방법과 쓰이는 곳, 영수증</span></a>
+</section>
+<section data-if="stories" class="stories" id="stories">
+ <h2 class="hide">교인 이야기</h2>
+ <ul><!--stories--></ul>
+</section>
+<!--apply-->
+</main>

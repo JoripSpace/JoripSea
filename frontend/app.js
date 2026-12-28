@@ -1,6 +1,6 @@
 const $=(s,root=document)=>root.querySelector(s)
 const $$=(s,root=document)=>[...root.querySelectorAll(s)]
-const site=(()=>{try{return JSON.parse($('#site-data').textContent)}catch(error){console.error(error);return {boards:{},form:null}}})()
+const site=(()=>{try{return JSON.parse($('#site-data').textContent)}catch(error){console.error(error);return {form:null}}})()
 
 function el(tag,props={},...children){
  const node=document.createElement(tag)
@@ -15,6 +15,7 @@ function el(tag,props={},...children){
 // 신청 양식: 항목은 관리자에서 바꾼 그대로 그린다.
 const choose=(()=>{
  const form=$('#form'),notice=$('#notice'),result=$('#result'),data=site.form
+ if(!form)return ()=>{}
  if(!data){notice.textContent='지금은 온라인 신청을 받지 않습니다. 전화로 문의해 주세요.';return ()=>{}}
  const name=field=>field.label+(field.required?'':' (선택)')
  const pickers=new Map()
@@ -60,11 +61,16 @@ const choose=(()=>{
  return (field,value)=>pickers.get(field)?.(value)
 })()
 
-// 설교: 제목을 누르면 그날의 한 문장이 크게 펼쳐진다.
-$$('.sermons button').forEach(button=>button.addEventListener('click',()=>{
- const row=button.closest('li'),open=!row.classList.contains('on')
- $$('.sermons li').forEach(li=>{const on=li===row&&open;li.classList.toggle('on',on);$('button',li).setAttribute('aria-expanded',String(on))})
-}))
+// 메뉴: 좁은 화면에서 전체 메뉴를 펼친다.
+{const open=$('.open'),menu=$('#menu'),set=on=>{menu.hidden=!on;open.setAttribute('aria-expanded',String(on));open.textContent=on?'닫기':'메뉴';document.body.classList.toggle('locked',on)}
+menu.addEventListener('click',event=>{if(event.target.closest('a'))set(false)})
+open.addEventListener('click',()=>set(menu.hidden))
+addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){set(false);open.focus()}})
+matchMedia('(min-width:1101px)').addEventListener('change',()=>set(false))}
+
+// 설교 영상은 누른 뒤에 불러온다.
+$('button.video')?.addEventListener('click',({currentTarget:button})=>button.replaceWith(el('iframe',{className:'video',src:`https://www.youtube-nocookie.com/embed/${button.dataset.video}?autoplay=1`,title:'설교 영상',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture'})))
+$('.print')?.addEventListener('click',()=>print())
 
 // 발자국: 화면을 내리는 만큼 한 걸음씩 찍힌다.
 {const steps=$$('.steps li'),walk=()=>steps.forEach((li,i)=>{const r=li.getBoundingClientRect(),t=(innerHeight*.92-r.top)/(innerHeight*.45)-(innerWidth>1100?i*.42:0);li.style.setProperty('--walk',[0,22,47,72,100][Math.round(Math.max(0,Math.min(1,t))*4)]+'%')})
