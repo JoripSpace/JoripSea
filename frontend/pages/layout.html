@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--head-->
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="/site.css">
+<script defer src="/app.js"></script>
+<!--scripts-->
+</head>
+<body class="<!--page-->">
+<header>
+ <a class="logo" href="/"><!--name--></a>
+ <nav aria-label="주 메뉴">
+  <a href="/about">교회 소개</a>
+  <a href="/worship">예배와 오시는 길</a>
+  <a data-if="sermons" href="/sermons">설교</a>
+  <a data-if="school" href="/school">교회학교</a>
+  <a data-if="groups" href="/groups">소모임</a>
+  <a data-if="news" href="/news">소식</a>
+  <a data-if="bulletins" href="/bulletins">주보</a>
+  <a data-if="gallery" href="/gallery">사진첩</a>
+ </nav>
+ <a class="call" href="/welcome">새가족 안내</a>
+ <button type="button" class="open" aria-expanded="false" aria-controls="menu">메뉴</button>
+</header>
+<div class="menu" id="menu" hidden>
+ <nav aria-label="전체 메뉴">
+  <a href="/about">교회 소개</a>
+  <a href="/worship">예배와 오시는 길</a>
+  <a data-if="sermons" href="/sermons">설교</a>
+  <a data-if="school" href="/school">교회학교</a>
+  <a href="/welcome">새가족 안내</a>
+  <a data-if="groups" href="/groups">소모임과 봉사</a>
+  <a data-if="news" href="/news">소식</a>
+  <a data-if="bulletins" href="/bulletins">주보</a>
+  <a data-if="gallery" href="/gallery">사진첩</a>
+  <a data-if="giving" href="/giving">헌금 안내</a>
+ </nav>
+</div>
+<!--main-->
+<footer>
+ <div>
+  <b><!--name--></b>
+  <p><!--address--></p>
+  <p><a href="tel:<!--tel-->"><!--phone--></a> <!--office--></p>
+  <p class="social"><!--social--></p>
+ </div>
+ <nav aria-label="바닥 메뉴">
+  <a href="/about">교회 소개</a>
+  <a href="/worship">예배와 오시는 길</a>
+  <a href="/welcome">새가족 안내</a>
+  <a data-if="sermons" href="/sermons">설교</a>
+  <a data-if="school" href="/school">교회학교</a>
+  <a data-if="groups" href="/groups">소모임과 봉사</a>
+  <a data-if="news" href="/news">소식</a>
+  <a data-if="bulletins" href="/bulletins">주보</a>
+  <a data-if="gallery" href="/gallery">사진첩</a>
+  <a data-if="giving" href="/giving">헌금 안내</a>
+ </nav>
+ <p class="legal"><span><!--order--></span> <span><!--business--></span></p>
+</footer>
+</body>
+</html>

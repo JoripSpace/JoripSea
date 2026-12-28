@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" font-weight="700">
+<path fill="#f3dfb9" d="M0 0h1000v760H0z"/><path fill="#e6c892" d="M0 560c120-26 240 14 380-6s230-34 360-14 180 26 260 8v212H0z"/><path fill="#fff" d="M0 604c120-24 240 16 380-4s230-34 360-14 180 26 260 8v166H0z"/><path fill="#00606b" d="M0 620c120-24 240 16 380-4s230-34 360-14 180 26 260 8v150H0z"/>
+<g fill="none" stroke="#fff" stroke-linecap="round"><path stroke-width="58" d="M-20 128h1040"/><path stroke-width="40" d="M250 128V545M560 128V540M840 128V540M-20 352h1040"/></g>
+<path fill="none" stroke="#cf3a20" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 24" d="M250 150V352H540V440"/>
+<circle cx="250" cy="128" r="40" fill="#06303a"/><text x="250" y="142" font-size="40" fill="#fff" text-anchor="middle">3</text>
+<text x="305" y="70" font-size="40" fill="#06303a">광안역 3번 출구</text>
+<path fill="#cf3a20" d="M590 392h210v116H590z"/><path fill="#fff" d="M683 408h24v26h24v22h-24v36h-24v-36h-24v-22h24z"/>
+<text x="600" y="330" font-size="42" fill="#cf3a20" stroke="#f3dfb9" stroke-width="10" paint-order="stroke">교회 (빵집 3층)</text>
+<path fill="#06303a" d="M330 402h170v100H330z"/><text x="415" y="468" font-size="40" fill="#fff" text-anchor="middle">주차장</text>
+<text x="500" y="710" font-size="50" fill="#fff" text-anchor="middle">광안리 바다</text>
+<text x="26" y="262" font-size="36" fill="#06303a">걸어서 6분</text>
+</svg>

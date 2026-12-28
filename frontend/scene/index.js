@@ -1,4 +1,5 @@
 import * as S from './shader.js'
+import {MESH,crowd} from './folk.js'
 
 const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 const walk=$('#walk'),stage=$('#stage'),canvas=$('#scene'),title=$('#title'),hint=$('#hint'),signs=[...document.querySelectorAll('.sign')]
@@ -60,12 +61,12 @@ function noise(){
  return [N,out]
 }
 function start(){
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});if(!gl)throw new Error('WebGL2를 쓸 수 없습니다')
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,stencil:true,powerPreference:'low-power'});if(!gl)throw new Error('WebGL2를 쓸 수 없습니다')
  const make=(v,f)=>{const p=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(p,s)}gl.linkProgram(p);return p}
  const parts={sea:make(S.SEA_V,S.SEA_F),sand:make(S.SAND_V,S.SAND_F),sky:make(S.SKY_V,S.SKY_F),folk:make(S.FOLK_V,S.FOLK_F),drop:make(S.DROP_V,S.DROP_F)}
  const U={};for(const [name,p] of Object.entries(parts)){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(name+' '+gl.getProgramInfoLog(p)+gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(' '))
-  U[name]=Object.fromEntries(['uCam','uLook','uLens','uTime','uOpen','uWide','uNear','uPix','uStir'].map(n=>[n,gl.getUniformLocation(p,n)]))
+  U[name]=Object.fromEntries(['uCam','uLook','uLens','uTime','uOpen','uWide','uNear','uPix','uStir','uSpan','uShade'].map(n=>[n,gl.getUniformLocation(p,n)]))
  }
  const grid=(nx,ny)=>{
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);const v=[],k=[];for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++)v.push(x/nx,y/ny)
@@ -77,20 +78,29 @@ function start(){
  const [N,pixels]=noise();gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
  const wide=gl.getExtension('EXT_texture_filter_anisotropic');if(wide)gl.texParameteri(gl.TEXTURE_2D,wide.TEXTURE_MAX_ANISOTROPY_EXT,4)
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+ const folk=crowd(),people=gl.createVertexArray();gl.bindVertexArray(people)
+ const fill=(data,parts,stride=0,each=0)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);let offset=0;for(const [at,size] of parts){gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,size,gl.FLOAT,false,stride,offset);gl.vertexAttribDivisor(at,each);offset+=size*4}}
+ fill(MESH.pos,[[0,3]]);fill(MESH.nor,[[1,3]]);fill(MESH.tag,[[2,4]]);fill(folk.data,[[3,4],[4,4],[5,4],[6,4],[7,4],[8,3],[9,3],[10,3]],folk.stride,1)
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,MESH.index,gl.STATIC_DRAW)
  let scale=1,slow=0,before=0
  draw=({down})=>{
   const now=performance.now();if(now-before>30&&now-before<200)slow++;else slow=Math.max(0,slow-1);before=now;if(slow>16&&scale>.55){scale*=.84;slow=0}
   const k=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2.3e6/(W*H)))*scale,w=Math.round(W*k),h=Math.round(H*k);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const tall=W<H,on=Math.max(0,step-HERO*.5),cam=[0,mix(tall?6.4:5.2,-4.55,down)+(down>.5?.05*Math.sin(on*22):.12*Math.sin(time*.6)),12-on*17],pitch=mix(tall?-.20:-.17,.045,down),f=tall?1.25:1.32
   const look=[Math.cos(yaw),Math.sin(yaw),Math.cos(-pitch),Math.sin(-pitch)],lens=[f/Math.max(W/H,.62)*(tall?.92:1),f*(tall?(W/H)/Math.max(W/H,.62)*.92:1)]
-  gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT)
+  gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT)
   const use=name=>{const u=U[name];gl.useProgram(parts[name]);gl.uniform3fv(u.uCam,cam);gl.uniform4fv(u.uLook,look);gl.uniform2fv(u.uLens,lens);gl.uniform1f(u.uTime,time);gl.uniform1f(u.uOpen,open);gl.uniform1f(u.uWide,tall?3.5:4.9);return u}
   gl.disable(gl.BLEND)
   use('sea');gl.bindVertexArray(sea.vao);gl.drawElementsInstanced(gl.TRIANGLES,sea.n,gl.UNSIGNED_SHORT,0,2)
   if(open>.02){use('sand');gl.bindVertexArray(sand.vao);gl.drawElements(gl.TRIANGLES,sand.n,gl.UNSIGNED_SHORT,0)}
   use('sky');gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLES,0,3)
-  if(open>.15){gl.enable(gl.BLEND);gl.depthMask(false);let u=use('folk');gl.uniform1f(u.uNear,mix(17,7,down));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,36)
-   u=use('drop');gl.uniform1f(u.uPix,h*f*.5);gl.uniform1f(u.uStir,stir);gl.drawArrays(gl.POINTS,0,700);gl.depthMask(true)}
+  if(open>.15){
+   // 그림자는 겹친 곳이 진해지지 않게 한 번만 칠하고, 사람은 가장자리를 부드럽게 다듬어 그린다.
+   let u=use('folk');gl.uniform1f(u.uNear,mix(15,3.3,down));gl.uniform1f(u.uSpan,folk.span);gl.bindVertexArray(people)
+   const walkers=shade=>{gl.uniform1f(u.uShade,shade);gl.drawElementsInstanced(gl.TRIANGLES,MESH.index.length,gl.UNSIGNED_SHORT,0,folk.count)}
+   gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);walkers(1);gl.disable(gl.STENCIL_TEST)
+   gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);walkers(0);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+   gl.enable(gl.BLEND);gl.depthMask(false);gl.bindVertexArray(none);u=use('drop');gl.uniform1f(u.uPix,h*f*.5);gl.uniform1f(u.uStir,stir);gl.drawArrays(gl.POINTS,0,700);gl.depthMask(true)}
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;walk.classList.add('still')})
  canvas.classList.add('on')
