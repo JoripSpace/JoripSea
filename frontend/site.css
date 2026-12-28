@@ -80,3 +80,6 @@ footer{display:flex;flex-wrap:wrap;gap:8px 40px;padding:36px clamp(20px,4.4vw,72
  .stories li:nth-child(n){margin-left:0}.news li,#fields{grid-template-columns:minmax(0,1fr)}footer span:last-child{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+aside{position:relative;z-index:6;padding:8px 20px;background:#04222d;color:#fff;font-size:15px;text-align:center}
+header{top:42px}
+aside a{color:inherit;font-weight:700}
