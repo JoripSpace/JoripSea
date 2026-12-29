@@ -9,7 +9,7 @@ let W=1,H=1,open=0,pull=0,speed=0,held=null,stir=0,time=20,step=0,stepTo=0,yaw=0
 
 // 스크롤한 거리: 0은 바다 위, 1부터는 길 위에서 예배를 하나씩 만난다.
 const HERO=.75,EACH=.95
-const measure=()=>{const r=walk.getBoundingClientRect();stepTo=clamp(-r.top/H,0,HERO+EACH*signs.length+.4)}
+const measure=()=>{const r=walk.getBoundingClientRect();stepTo=clamp(-r.top/(r.height-H)*(1.15+EACH*signs.length),0,HERO+EACH*signs.length+.4)}
 function place(){
  const down=smooth(0,HERO,step),tall=W<H
  title.style.setProperty('--gap',Math.min(open,1.3).toFixed(3))
