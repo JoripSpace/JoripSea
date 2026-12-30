@@ -1,8 +1,8 @@
 import type {Context,Hono} from 'hono'
 import type {AppEnv} from '../src/types.ts'
-import {sanitizeRichText} from '../src/modules/posts/rich-text.ts'
+import {createPageClient} from '../cms/extensions/page-client.ts'
 import {PAGES,ASSETS} from './generated.ts'
-import {filledBoards,loadBoards,loadForm,loadList,loadPost,loadSlugs,type BoardItem,type Cursor,type SiteForm} from './data.ts'
+import {OPTIONAL,loadPage,type BoardItem,type Cursor,type SiteForm} from './data.ts'
 import {LIST,common,drawBoards,drawPost,esc,type Slots} from './view.ts'
 
 type Page={file:string;title:string;description:string;boards:Record<string,number>;list?:{board:string;size:number};form?:boolean}
@@ -57,16 +57,13 @@ function render(origin:string,view:View):string{
 }
 
 const cursor=(value?:string):Cursor|undefined=>{const m=value?.match(/^(\d{1,9})-(\d{1,12})$/);return m?{order:Number(m[1]),id:Number(m[2])}:undefined}
-const clean=(items:BoardItem[])=>items.map(item=>({...item,body:sanitizeRichText(item.body)}))
 const send=(c:Context<AppEnv>,view:View)=>c.html(render(new URL(c.req.url).origin,view),200,{'Cache-Control':'max-age=0, must-revalidate'})
 
-async function showPage(c:Context<AppEnv>,path:string,page:Page){
- const db=c.env.DB,after=page.list?cursor(c.req.query('after')):undefined
+async function showPage(app:Hono<AppEnv>,c:Context<AppEnv>,path:string,page:Page){
+ const cms=createPageClient(app,c),after=page.list?cursor(c.req.query('after')):undefined
  const base={file:page.file,path,canonical:path,title:page.title,description:page.description}
  try{
-  const [boards,form,filled,list]=await Promise.all([
-   loadBoards(db,{info:1,...page.boards}),page.form?loadForm(db):null,filledBoards(db),page.list?loadList(db,page.list.board,page.list.size,after):null])
-  if(boards.greeting)boards.greeting=clean(boards.greeting)
+  const {boards,form,filled,list}=await loadPage(cms,{info:1,...page.boards},{form:page.form,body:'greeting' in page.boards,list:page.list&&{...page.list,after}})
   const slots=drawBoards(boards,boards.info[0])
   if(page.list&&list)Object.assign(slots,LIST[page.list.board](list.items),{pager:after||list.next?`<nav class="pager" aria-label="목록 넘기기">${after?`<a href="${path}">최근 글로</a>`:''}${list.next?`<a href="${path}?after=${list.next.order}-${list.next.id}">지난 글 더 보기</a>`:''}</nav>`:''})
   return send(c,{...base,canonical:after?`${path}?after=${after.order}-${after.id}`:path,slots,boards,form,filled})
@@ -77,18 +74,18 @@ async function showPage(c:Context<AppEnv>,path:string,page:Page){
 }
 
 export function registerFrontend(app:Hono<AppEnv>){
- for(const [path,page] of Object.entries(SITE))app.get(path,c=>showPage(c,path,page))
+ for(const [path,page] of Object.entries(SITE))app.get(path,c=>showPage(app,c,path,page))
  for(const [board,file] of Object.entries(POST))app.get(`/${board}/:slug`,async(c,next)=>{
-  const db=c.env.DB,[post,boards,filled]=await Promise.all([loadPost(db,board,c.req.param('slug')),loadBoards(db,{info:1}),filledBoards(db)])
+  const {boards,filled,post}=await loadPage(createPageClient(app,c),{info:1},{post:{board,slug:c.req.param('slug')}})
   if(!post)return next()
-  const [item]=clean([post.item]),path=`/${board}/${item.slug}`,date=item.fields.date?.replace(/\D+/g,'-').replace(/-$/,'')
+  const {item}=post,path=`/${board}/${item.slug}`,date=item.fields.date?.replace(/\D+/g,'-').replace(/-$/,'')
   return send(c,{file,path:`/${board}`,canonical:path,title:item.title,description:item.excerpt||SITE['/'+board].description,slots:drawPost(board,item,post.older,post.newer),boards,form:null,filled,
    type:'article',schema:{'@type':'Article',headline:item.title,description:item.excerpt,...(/^\d{4}-\d{1,2}-\d{1,2}$/.test(date||'')?{datePublished:date}:{})}})
  })
  app.get('/sitemap.xml',async c=>{
-  const origin=new URL(c.req.url).origin,filled=await filledBoards(c.env.DB),boards=Object.keys(POST)
-  const pages=Object.keys(SITE).filter(path=>!['sermons','school','groups','news','bulletins','gallery','giving'].includes(path.slice(1))||filled.has(path.slice(1)))
-  const posts=(await Promise.all(boards.map(async board=>(await loadSlugs(c.env.DB,board)).map(slug=>`/${board}/${encodeURIComponent(slug)}`)))).flat()
+  const origin=new URL(c.req.url).origin,boards=Object.keys(POST),{filled,slugs}=await createPageClient(app,c)({filled:OPTIONAL,slugs:boards})
+  const pages=Object.keys(SITE).filter(path=>!(OPTIONAL as readonly string[]).includes(path.slice(1))||filled.includes(path.slice(1)))
+  const posts=boards.flatMap(board=>(slugs[board]||[]).map(slug=>`/${board}/${encodeURIComponent(slug)}`))
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...pages,...posts].map(path=>` <url><loc>${esc(origin+path)}</loc></url>`).join('\n')}\n</urlset>\n`,200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=3600'})
  })
  app.get('/robots.txt',c=>c.text(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`,200,{'Cache-Control':'public, max-age=3600'}))

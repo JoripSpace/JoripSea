@@ -71,7 +71,8 @@ test('화면의 각 구역이 읽는 게시판에 글이 있고 제목이 표시
   const boards:Record<string,[string,number]>={gallery:['/gallery',3],worship:['/worship',4],order:['/worship',4],steps:['/welcome',4],faq:['/welcome /school',10],groups:['/groups',8],serve:['/groups',4],stories:['/',3],
    greeting:['/about',5],history:['/about',6],people:['/about',6],places:['/about',3],school:['/school',5],news:['/news',6],bulletins:['/bulletins',4],giving:['/giving',7]}
   for(const [board,[paths,count]] of Object.entries(boards)){
-   const html=(await Promise.all(paths.split(' ').map(async path=>(await call(path)).text()))).join('')
+   let html=''
+   for(const path of paths.split(' '))html+=await (await call(path)).text()
    const items=await posts(board)
    assert.equal(items.length,count,board)
    for(const item of items)assert.ok(html.includes(item.title),item.title)
