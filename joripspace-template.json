@@ -3,7 +3,7 @@
   "template_id": "template_81c9e887af94b65752cc3d0b",
   "slug": "jorip-sea",
   "name": "바닷길 교회 Jorip",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "도시의 젊은 교회를 위한 홈페이지 템플릿입니다. 바다를 양쪽으로 끌면 물이 갈라지고, 스크롤하면 그 길을 사람들과 함께 걸으며 예배 시간을 만납니다. 교회 소개, 사진첩, 설교, 주보, 교회학교, 소모임, 헌금 안내 화면을 갖췄고 방문 신청을 받을 수 있습니다.",
   "category": "community",
   "source_root": ".",
